@@ -24,7 +24,7 @@ ARG ALPINE_VERSION=3.24
 # renovate: datasource=github-releases depName=rhysd/actionlint
 ARG ACTIONLINT_VERSION=1.7.12
 # renovate: datasource=github-releases depName=koalaman/shellcheck
-ARG SHELLCHECK_VERSION=0.11.0
+ARG SHELLCHECK_VERSION=0.12.0
 # Cloudflare's security-audit skill has no releases: pinned by SHA, bumped by hand
 # after reading the upstream diff.
 ARG SECURITY_AUDIT_SKILL_REF=c1c8a8c1471069fb0e188eeaff69b8e8db6564a8
