@@ -1,7 +1,7 @@
 ARG BUN_VERSION=1.3.5
 # Base of the download stages only; no final image is built on it.
 # renovate: datasource=docker depName=alpine
-ARG ALPINE_VERSION=3.24
+ARG ALPINE_VERSION=3.25
 
 # ── oh-my-zsh + powerlevel10k ─────────────────────────────────
 # Pinned by commit SHA: neither project tags usefully, and auto-adopting
