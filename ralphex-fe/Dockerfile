@@ -8,7 +8,7 @@ ARG GO_VERSION=1.27.4
 ARG HUGO_VERSION=0.171.0
 # Base of the download stages only; no final image is built on it.
 # renovate: datasource=docker depName=alpine
-ARG ALPINE_VERSION=3.24
+ARG ALPINE_VERSION=3.25
 # Also the image tags of the actionlint and shellcheck stages. Renovate reads
 # GitHub releases; the 3-day soak covers the short lag before each image tag.
 # renovate: datasource=github-releases depName=rhysd/actionlint
