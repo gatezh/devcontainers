@@ -3,7 +3,7 @@ ARG BUN_VERSION=1.4.5
 # renovate: datasource=github-tags depName=docker/cli
 ARG DOCKER_VERSION=29.10.1
 # renovate: datasource=golang-version depName=go
-ARG GO_VERSION=1.27.4
+ARG GO_VERSION=1.27.5
 # renovate: datasource=github-releases depName=gohugoio/hugo
 ARG HUGO_VERSION=0.171.2
 # Base of the download stages only; no final image is built on it.
