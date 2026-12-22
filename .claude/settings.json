@@ -2,15 +2,10 @@
   "model": "opus",
   "permissions": {
     "allow": [
-      "Bash(bun:*)",
-      "Bash(npx:*)",
-      "Bash(git:*)",
-      "Bash(mise:*)",
-      "Bash(curl:*)",
-      "Bash(ls:*)",
-      "Bash(mkdir:*)",
-      "Bash(cat:*)",
-      "Bash(find:*)"
+      "Bash(bun run check)",
+      "Bash(bun run test)",
+      "Bash(bun run build)",
+      "Bash(mkdir:*)"
     ]
   },
   "attribution": {
