@@ -1,11 +1,11 @@
 # renovate: datasource=npm depName=bun
-ARG BUN_VERSION=1.4.5
+ARG BUN_VERSION=1.5.0
 # renovate: datasource=github-tags depName=docker/cli
 ARG DOCKER_VERSION=29.10.2
 # renovate: datasource=golang-version depName=go
 ARG GO_VERSION=1.27.5
 # renovate: datasource=github-releases depName=gohugoio/hugo
-ARG HUGO_VERSION=0.172.3
+ARG HUGO_VERSION=0.172.4
 # Base of the download stages only; no final image is built on it.
 # renovate: datasource=docker depName=alpine
 ARG ALPINE_VERSION=3.25
