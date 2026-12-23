@@ -8,8 +8,10 @@
   // Cache" always layers on the freshest base. Replaces `pull_policy: always` in
   // docker-compose.yml, which breaks on Linux/WSL2 when `updateRemoteUserUID`
   // builds a local-only image (issue #109). `|| exit 0` keeps offline/outage opens
-  // working (valid in POSIX sh and Windows cmd.exe). Keep in sync with the compose image.
-  "initializeCommand": "docker pull ghcr.io/gatezh/devcontainers/claude-code:latest || exit 0",
+  // working. Keep in sync with the compose image.
+  // `mkdir` creates the host folders for the .devstate bind mounts below: Docker refuses
+  // a bind mount whose source is missing. Needs a POSIX shell (on Windows, open from WSL).
+  "initializeCommand": "mkdir -p \"${localWorkspaceFolder}/../.devstate/${localWorkspaceFolderBasename}/claude-projects\" \"${localWorkspaceFolder}/../.devstate/${localWorkspaceFolderBasename}/history\" && (docker pull ghcr.io/gatezh/devcontainers/claude-code:latest || exit 0)",
   "init": true,
   "updateRemoteUserUID": true,
   "remoteUser": "node",
@@ -105,7 +107,10 @@
     // "source=myproject-node-modules-web-${localWorkspaceFolderBasename},target=/workspace/apps/web/node_modules,type=volume",
     // ── Persistent config ──────────────────────────────────────────────
     "source=myproject-claude-config-${localWorkspaceFolderBasename},target=/home/node/.claude,type=volume",
-    "source=myproject-zsh-history-${localWorkspaceFolderBasename},target=/commandhistory,type=volume",
+    // Claude memory + transcripts and shell history live on the host, next to the repo, so
+    // host backups cover them. Logins and plugins stay in the volume above.
+    "source=${localWorkspaceFolder}/../.devstate/${localWorkspaceFolderBasename}/claude-projects,target=/home/node/.claude/projects,type=bind",
+    "source=${localWorkspaceFolder}/../.devstate/${localWorkspaceFolderBasename}/history,target=/commandhistory,type=bind",
     // gh CLI auth/state (~/.config/gh/hosts.yml) — keeps `gh auth login` across rebuilds
     "source=myproject-gh-config-${localWorkspaceFolderBasename},target=/home/node/.config/gh,type=volume",
     // cf CLI login (~/.config/cloudflare) — keeps `cf auth login` across rebuilds

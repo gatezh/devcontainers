@@ -93,7 +93,7 @@ Copy these to your project's `.devcontainer/`:
 - [`.devcontainer/docker-compose.yml`](.devcontainer/docker-compose.yml) — image reference (kept fresh by the `initializeCommand` pull in `devcontainer.json`)
 - [`.devcontainer/devcontainer.json`](.devcontainer/devcontainer.json) — full config with VS Code extensions, zsh shell, OXC formatter, node_modules volume isolation, and lifecycle commands
 
-**Key settings included:** zsh + bash terminal profiles, OXC formatter (with comments for switching to Biome/Prettier), named volumes for node_modules, Claude config, zsh history, gh CLI config, the cf login and the shared Bun store (see [Volumes](#volumes)), env-based git config (see [Git and GitHub Authentication](#git-and-github-authentication)), and `updateContentCommand` for mise/bun setup (`bun install` is skipped until the project has a `package.json`). There is deliberately no `postCreateCommand`: see [`init-plugins.sh`](#optional-devcontainerinit-pluginssh).
+**Key settings included:** zsh + bash terminal profiles, OXC formatter (with comments for switching to Biome/Prettier), named volumes for node_modules, Claude config, gh CLI config, the cf login and the shared Bun store (see [Volumes](#volumes)), host folders for Claude's memory, transcripts and zsh history (see [Claude state on the host](#claude-state-on-the-host)), env-based git config (see [Git and GitHub Authentication](#git-and-github-authentication)), and `updateContentCommand` for mise/bun setup (`bun install` is skipped until the project has a `package.json`). There is deliberately no `postCreateCommand`: see [`init-plugins.sh`](#optional-devcontainerinit-pluginssh).
 
 ### Sandbox variant
 
@@ -333,13 +333,38 @@ The template includes extensions for Claude Code, Bun, OXC, Tailwind, YAML, Dock
 | Volume (as named in the template) | Mounted at | Shared by |
 |---|---|---|
 | `myproject-claude-config-*` | `~/.claude` | nothing: one per variant and worktree |
-| `myproject-zsh-history-*` | `/commandhistory` | nothing: one per variant and worktree |
+| `myproject-zsh-history-*` (sandbox only) | `/commandhistory` | nothing: one per worktree |
 | `myproject-gh-config-*` | `~/.config/gh` | nothing: one per variant and worktree |
 | `myproject-cloudflare-config-*` | `~/.config/cloudflare` | nothing: one per variant and worktree |
 | `myproject-node-modules-*` | `/workspace/**/node_modules` | nothing: one per variant and worktree |
 | `bun-global-store` | `~/.bun/install/cache` | every project's default variant |
 
 The devcontainer CLI passes `devcontainer.json` `mounts` to Compose, which prefixes each volume with its project name (`myproject` or `myproject-sandbox`). On disk the default's Claude config is `myproject_myproject-claude-config-<folder>` and the sandbox's is `myproject-sandbox_myproject-claude-config-<folder>`. `bun-global-store` is declared in `docker-compose.yml` with a fixed `name:` instead, because a fixed name is the only way a volume is shared across Compose projects.
+
+### Claude state on the host
+
+Docker Desktop keeps volumes inside its VM disk, which Time Machine and most backup tools skip. So the default variant bind-mounts the data you can't re-create from a folder next to the repo, where your normal backups cover it:
+
+| Host folder | Mounted at | Holds |
+|---|---|---|
+| `../.devstate/<folder>/claude-projects` | `~/.claude/projects` | Claude's memory and session transcripts |
+| `../.devstate/<folder>/history` | `/commandhistory` | zsh history |
+
+- The folder is outside the repo, so git never sees it. `initializeCommand` creates it, which needs a POSIX shell: on Windows, open the repo from WSL.
+- Transcripts can contain anything Claude read or printed, secrets included. Treat the folder and its backups as private.
+- Logins, settings and plugins stay in the `~/.claude` volume, so tokens don't end up in backups.
+- The sandbox keeps everything in volumes, and doesn't mount this folder.
+
+**Upgrading from the `zsh-history` volume:** your old sessions stay in the volumes until you copy them. Close the container and run this once from the repo root, before rebuilding. Replace `myproject` with your project name:
+
+```sh
+project=myproject; name=$(basename "$PWD"); state="$(dirname "$PWD")/.devstate/$name"
+mkdir -p "$state/claude-projects" "$state/history" && chmod 700 "$(dirname "$state")"
+docker run --rm --user node --entrypoint sh \
+  -v "${project}_$project-claude-config-$name:/c:ro" -v "${project}_$project-zsh-history-$name:/h:ro" -v "$state:/d" \
+  ghcr.io/gatezh/devcontainers/claude-code:latest \
+  -c 'cp -a /c/projects/. /d/claude-projects/ && cp -a /h/. /d/history/'
+```
 
 ### Why the variants don't share volumes
 
