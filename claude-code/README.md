@@ -338,7 +338,7 @@ The template includes extensions for Claude Code, Bun, OXC, Tailwind, YAML, Dock
     ├── .env.example               ← template for auth token (checked in)
     └── .env.local                 ← actual auth token (gitignored)
 .claude/
-├── settings.json                  ← permission allowlists for common dev commands
+├── settings.json                  ← small permission allowlist, plus checks before commits and PRs
 └── skills/
     ├── sandbox-fetch-docs/
     │   └── SKILL.md               ← teaches Claude Code to fetch docs within sandbox firewall
