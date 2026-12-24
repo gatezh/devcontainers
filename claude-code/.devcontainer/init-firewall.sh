@@ -16,8 +16,12 @@ ALLOWLIST=/workspace/.devcontainer/claude-sandbox/allowed-domains.txt
 BASE_DOMAINS=(
     "registry.npmjs.org"
     "api.anthropic.com"
-    "sentry.io"
-    "statsig.com"
+    # Synced to https://code.claude.com/docs/en/network-config, not the upstream reference,
+    # whose statsig.com and sentry.io carry no Claude Code traffic: OAuth token exchange
+    # and refresh, claude.ai account auth, plugin executable downloads.
+    "platform.claude.com"
+    "claude.ai"
+    "downloads.claude.ai"
     "marketplace.visualstudio.com"
     "vscode.blob.core.windows.net"
     "update.code.visualstudio.com"
@@ -101,7 +105,7 @@ if [ -z "$gh_ranges" ]; then
 fi
 
 if ! echo "$gh_ranges" | jq -e '.web and .api and .git' >/dev/null; then
-    echo "ERROR: GitHub API response missing required fields"
+    echo "ERROR: GitHub API response missing required fields: ${gh_ranges:0:300}"
     exit 1
 fi
 

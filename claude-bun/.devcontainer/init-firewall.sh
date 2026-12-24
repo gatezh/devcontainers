@@ -49,7 +49,7 @@ if [ -z "$gh_ranges" ]; then
 fi
 
 if ! echo "$gh_ranges" | jq -e '.web and .api and .git' >/dev/null; then
-    echo "ERROR: GitHub API response missing required fields"
+    echo "ERROR: GitHub API response missing required fields: ${gh_ranges:0:300}"
     exit 1
 fi
 
@@ -67,8 +67,9 @@ done < <(echo "$gh_ranges" | jq -r '(.web + .api + .git)[]' | aggregate -q)
 for domain in \
     "registry.npmjs.org" \
     "api.anthropic.com" \
-    "sentry.io" \
-    "statsig.com" \
+    "platform.claude.com" \
+    "claude.ai" \
+    "downloads.claude.ai" \
     "marketplace.visualstudio.com" \
     "vscode.blob.core.windows.net" \
     "update.code.visualstudio.com"; do
