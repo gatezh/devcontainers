@@ -15,7 +15,7 @@
 
 # Base of the download stages only; no final image is built on it.
 # renovate: datasource=docker depName=alpine
-ARG ALPINE_VERSION=3.24
+ARG ALPINE_VERSION=3.25
 
 # ═════════════════════════════════════════════════════════════════════════════
 # Parallel download stages — BuildKit runs these concurrently
@@ -72,7 +72,7 @@ RUN set -eux; \
 FROM node:24-trixie-slim AS base
 
 # renovate: datasource=github-releases depName=cli/cli
-ARG GH_VERSION=2.105.0
+ARG GH_VERSION=2.108.0
 
 # System packages (each justified — see claude-code Dockerfile for rationale)
 # - ca-certificates: SSL/TLS for HTTPS connections
