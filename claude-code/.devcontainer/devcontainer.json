@@ -9,9 +9,9 @@
   // docker-compose.yml, which breaks on Linux/WSL2 when `updateRemoteUserUID`
   // builds a local-only image (issue #109). `|| exit 0` keeps offline/outage opens
   // working. Keep in sync with the compose image.
-  // `mkdir` creates the host folders for the .devstate bind mounts below: Docker refuses
-  // a bind mount whose source is missing. Needs a POSIX shell (on Windows, open from WSL).
-  "initializeCommand": "mkdir -p \"${localWorkspaceFolder}/../.devstate/${localWorkspaceFolderBasename}/claude-projects\" \"${localWorkspaceFolder}/../.devstate/${localWorkspaceFolderBasename}/history\" && (docker pull ghcr.io/gatezh/devcontainers/claude-code:latest || exit 0)",
+  // `mkdir` creates the host folders for the .devstate bind mounts below (Docker refuses a
+  // bind mount whose source is missing), private to you. Needs a POSIX shell (Windows: WSL).
+  "initializeCommand": "mkdir -p \"${localWorkspaceFolder}/../.devstate/${localWorkspaceFolderBasename}/claude-projects\" \"${localWorkspaceFolder}/../.devstate/${localWorkspaceFolderBasename}/history\" && chmod 700 \"${localWorkspaceFolder}/../.devstate\" && (docker pull ghcr.io/gatezh/devcontainers/claude-code:latest || exit 0)",
   "init": true,
   "updateRemoteUserUID": true,
   "remoteUser": "node",

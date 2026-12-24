@@ -373,6 +373,7 @@ Docker Desktop keeps volumes inside its VM disk, which Time Machine and most bac
 - The folder is outside the repo, so git never sees it. `initializeCommand` creates it, which needs a POSIX shell: on Windows, open the repo from WSL.
 - Transcripts can contain anything Claude read or printed, secrets included. Treat the folder and its backups as private.
 - Logins, settings and plugins stay in the `~/.claude` volume, so tokens don't end up in backups.
+- Claude Code still deletes transcripts after 30 days, here too. To keep them longer, set [`cleanupPeriodDays`](https://code.claude.com/docs/en/settings) in `~/.claude/settings.json` in the container ([#173](https://github.com/gatezh/devcontainers/issues/173)).
 - The sandbox keeps everything in volumes, and doesn't mount this folder.
 
 **Upgrading from the `zsh-history` volume:** your old sessions stay in the volumes until you copy them. Close the container and run this once from the repo root, before rebuilding. Replace `myproject` with your project name:
