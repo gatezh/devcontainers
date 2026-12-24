@@ -5,7 +5,7 @@
       "Bash(bun run check)",
       "Bash(bun run test)",
       "Bash(bun run build)",
-      "Bash(mkdir:*)"
+      "Bash(mkdir *)"
     ]
   },
   "attribution": {
