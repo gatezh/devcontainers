@@ -4,108 +4,49 @@ description: Use when needing to verify implementation against official library 
 metadata:
   author: Serge Gatezh
   url: https://github.com/gatezh
-  version: "1.0.0"
+  version: "2.0.0"
 ---
 
-# Fetch Documentation in Sandbox
+# Fetch documentation in this devcontainer
 
-## Overview
+Prefer sources pinned to the installed version. Vendor sites describe the latest release, which may not be what the project runs.
 
-This sandbox only has network access to GitHub and npm registry. All other domains (vendor doc sites, CDNs, search engines) are firewalled. Use these approaches in priority order — do NOT attempt blocked approaches.
+## 1. The installed package
 
-## Approach Priority
+For npm dependencies, the type definitions are the API contract and the source shows actual behaviour. Where Bun puts a package depends on the linker. The hoisted layout (`configVersion: 0` in `bun.lock`) uses `node_modules/<pkg>/`. The isolated layout uses `node_modules/.bun/<pkg>@<version>/node_modules/<pkg>/`. One command covers both:
 
-```dot
-digraph fetch_docs {
-  rankdir=TB;
-  "Need library docs?" [shape=doublecircle];
-  "Installed in node_modules?" [shape=diamond];
-  "Read local source + types" [shape=box, style=filled, fillcolor="#d4edda"];
-  "Public repo on GitHub?" [shape=diamond];
-  "Fetch via raw.githubusercontent.com" [shape=box, style=filled, fillcolor="#d4edda"];
-  "Browse via GitHub Contents API" [shape=box, style=filled, fillcolor="#d4edda"];
-  "Need package metadata?" [shape=diamond];
-  "Query npm registry" [shape=box, style=filled, fillcolor="#d4edda"];
-  "Ask user for help" [shape=box, style=filled, fillcolor="#fff3cd"];
-
-  "Need library docs?" -> "Installed in node_modules?";
-  "Installed in node_modules?" -> "Read local source + types" [label="yes"];
-  "Installed in node_modules?" -> "Public repo on GitHub?" [label="no"];
-  "Read local source + types" -> "Public repo on GitHub?" [label="need more context"];
-  "Public repo on GitHub?" -> "Fetch via raw.githubusercontent.com" [label="know file path"];
-  "Public repo on GitHub?" -> "Browse via GitHub Contents API" [label="need to discover files"];
-  "Public repo on GitHub?" -> "Need package metadata?" [label="no repo"];
-  "Fetch via raw.githubusercontent.com" -> "Need package metadata?" [label="need more"];
-  "Browse via GitHub Contents API" -> "Fetch via raw.githubusercontent.com" [label="found path"];
-  "Need package metadata?" -> "Query npm registry" [label="yes"];
-  "Need package metadata?" -> "Ask user for help" [label="no"];
-}
+```sh
+ls -d node_modules/<pkg> node_modules/.bun/<pkg>@* 2>/dev/null
 ```
 
-## 1. Installed node_modules (fastest, always works)
+Tools pinned by mise (`.mise.toml`), such as `hugo`, aren't in `node_modules`. Run `<tool> version` to get the version, then read their source on GitHub at that tag.
 
-The definitive source for how a library behaves at the exact version you're using:
+## 2. GitHub through `gh`
 
-```bash
-# Find the package (Bun layout — other managers use different paths, e.g. node_modules/PACKAGE)
-find node_modules/.bun -path "*PACKAGE_NAME*" -type d -maxdepth 3
+Use `gh` first. Both container variants keep its login on a volume and use it for git too, so it is normally signed in: the REST API then allows 5,000 requests an hour, against 60 for anonymous `curl`. If `gh auth status` fails, ask the user to run `gh auth login`.
 
-# Read type definitions (the API contract)
-# Look for index.d.mts, index.d.ts, or index.d.cts
-Read: node_modules/.bun/PACKAGE@VERSION/node_modules/PACKAGE/dist/index.d.mts
-
-# Read source implementation (how it actually works)
-Grep: pattern in node_modules/.bun/PACKAGE@VERSION/node_modules/PACKAGE/dist/index.mjs
+```sh
+# A file at a tag or branch
+gh api 'repos/OWNER/REPO/contents/PATH?ref=TAG' -H 'Accept: application/vnd.github.raw'
+# The whole tree, to find paths
+gh api 'repos/OWNER/REPO/git/trees/REF?recursive=1' --jq '.tree[].path'
+# Release notes between versions
+gh release view TAG --repo OWNER/REPO
+# Code search: default branch only, 10 requests a minute
+gh search code 'QUERY' --repo OWNER/REPO
 ```
 
-**When to use:** Always start here. Types show the API contract, source shows the implementation. This is more reliable than docs which may be outdated or describe a different version.
+To find a package's repo, run `curl -s https://registry.npmjs.org/<pkg>/latest | jq -r .repository.url`.
 
-## 2. Raw GitHub content (no auth needed)
+Some projects keep their docs in a separate repo that tags only some releases. Hugo, for example, uses `gohugoio/hugoDocs`. If the exact tag 404s, list the tags and use the nearest one at or below the installed version.
 
-Fetch files directly from public repos via `raw.githubusercontent.com`:
+## 3. Vendor doc sites
 
-```bash
-# WebFetch or curl — both work
-WebFetch: https://raw.githubusercontent.com/OWNER/REPO/BRANCH/path/to/file.ts
+Which sites you can reach depends on the container variant:
 
-# Common branches to try: main, master, canary
-# Example: Resend SDK email handling
-WebFetch: https://raw.githubusercontent.com/resend/resend-node/main/src/emails/emails.ts
-```
+- **Default (`.devcontainer/`)** has no firewall, so WebFetch reaches any public site. Many sites publish an index at `/llms.txt`.
+- **Sandbox (`.devcontainer/claude-sandbox/`)** has a firewall that allows GitHub, the npm registry, Claude Code's own hosts, the VS Code marketplace and the MDN MCP server, plus whatever is listed in `.devcontainer/claude-sandbox/allowed-domains.txt`. Other hosts time out, so read the docs' source on GitHub instead.
 
-If `main` returns 404, try `master` or `canary`. Use the Contents API (below) to discover the default branch and file paths.
+If you're unsure which variant you're in, run `curl -sS -m 5 -o /dev/null -w '%{http_code}' https://example.com`. A response of `200` means there's no firewall.
 
-## 3. GitHub Contents API (no auth, ~60 req/hr)
-
-Browse repo structure when you don't know file paths:
-
-```bash
-# List directory contents
-curl -s https://api.github.com/repos/OWNER/REPO/contents/src/path
-
-# Read repo README
-curl -s https://api.github.com/repos/OWNER/REPO/readme
-
-# Get file content (base64-encoded, decode with jq)
-curl -s https://api.github.com/repos/OWNER/REPO/contents/path/to/file | jq -r '.content' | base64 -d
-```
-
-## 4. npm registry (package metadata only)
-
-```bash
-curl -s https://registry.npmjs.org/PACKAGE/latest | jq '.version, .description, .repository'
-```
-
-Useful for finding the GitHub repo URL when you don't know it.
-
-## What NEVER works in this sandbox
-
-| Approach | Why |
-|----------|-----|
-| WebFetch to vendor sites (resend.com, hono.dev, drizzle.team, etc.) | Firewall blocks non-GitHub domains |
-| WebSearch | Search engines not whitelisted |
-| `gh` CLI | Installed but not authenticated |
-| GitHub code search API (`/search/code`) | Requires authentication |
-| CDNs (unpkg, jsdelivr, cdnjs) | Not whitelisted |
-
-Do NOT attempt these — they waste time with connection timeouts and auth errors.
+For web platform APIs (HTML, CSS, DOM, JavaScript), use the MDN MCP tools in either variant.

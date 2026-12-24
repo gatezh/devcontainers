@@ -1,15 +1,10 @@
 {
   "permissions": {
     "allow": [
-      "Bash(bun:*)",
-      "Bash(npx:*)",
-      "Bash(git:*)",
-      "Bash(mise:*)",
-      "Bash(curl:*)",
-      "Bash(ls:*)",
-      "Bash(mkdir:*)",
-      "Bash(cat:*)",
-      "Bash(find:*)"
+      "Bash(bun run check)",
+      "Bash(bun run test)",
+      "Bash(bun run build)",
+      "Bash(mkdir *)"
     ]
   },
   "hooks": {
@@ -19,14 +14,16 @@
         "hooks": [
           {
             "type": "command",
-            "command": "jq -r '.tool_input.command' | { read -r cmd; if echo \"$cmd\" | grep -qE 'git commit'; then cd /workspace && if ! bun run check 2>&1; then echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Lint/typecheck failed. Fix issues before committing.\"}}'; fi; fi; }",
-            "timeout": 30,
+            "if": "Bash(git commit *)",
+            "command": "[ -f /workspace/package.json ] || exit 0; cd /workspace && bun run check >&2 || exit 2",
+            "onFailure": "block",
             "statusMessage": "Running lint and typecheck..."
           },
           {
             "type": "command",
-            "command": "jq -r '.tool_input.command' | { read -r cmd; if echo \"$cmd\" | grep -qE 'gh pr create'; then cd /workspace && if ! (bun run check && bun run test && bun run build) 2>&1; then echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"CI checks failed (lint/test/build). Fix issues before opening PR.\"}}'; fi; fi; }",
-            "timeout": 300,
+            "if": "Bash(gh pr create *)",
+            "command": "[ -f /workspace/package.json ] || exit 0; cd /workspace && { bun run check && bun run test && bun run build; } >&2 || exit 2",
+            "onFailure": "block",
             "statusMessage": "Running full CI checks (lint, test, build)..."
           }
         ]
