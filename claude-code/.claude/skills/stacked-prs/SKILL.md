@@ -35,7 +35,7 @@ Order is always **bottom → top**: the bottom branch is based on trunk and merg
 
 ## Reordering a stack
 
-`link` only adds, so a stack is reordered by unlinking it and linking it again. The PRs stay open throughout.
+`link` only adds, and `gh stack modify` needs a terminal UI, so an agent reorders a stack by unlinking it and linking it again. The PRs stay open throughout.
 
 1. Rebase the branches into the new order locally. `git rebase --update-refs` moves the branches in between, but not one that is checked out in a worktree: rebase that one inside its worktree (`git -C <worktree> rebase …`).
 2. `gh stack unstack <stack-number>` unlinks the stack on GitHub. The PRs stay open.
