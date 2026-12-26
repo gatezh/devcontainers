@@ -4,7 +4,7 @@ description: Use to audit a project's .devcontainer/ and bundled .claude/skills/
 metadata:
   author: Serge Gatezh
   url: https://github.com/gatezh
-  version: "1.4.0"
+  version: "1.5.0"
 ---
 
 # Devcontainer Upstream Sync
@@ -121,6 +121,11 @@ When adopting an upstream change, preserve these per-project patterns:
    before adopting.
 6. **`.mise.toml` versions.** Versions may legitimately lead or lag
    upstream. Surface; ask.
+7. **`.devstate` bind mounts (default variant).** They replace the
+   `zsh-history` volume and cover `~/.claude/projects`. Before adopting
+   them, tell the user to copy the old sessions out first (README
+   "Claude state on the host"), or the sessions disappear from
+   `claude --resume` after the rebuild.
 
 ## Conventions
 
