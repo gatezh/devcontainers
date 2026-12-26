@@ -79,6 +79,10 @@ jobs:
   verify:
     name: Verify ${{ matrix.image-suffix }} (${{ matrix.arch }})
     needs: [build-default, build-sandbox]
+    # Read-only: "Verify image" hands this token to a container.
+    permissions:
+      contents: read
+      packages: read
     strategy:
       fail-fast: false
       matrix:
@@ -115,8 +119,14 @@ jobs:
         env:
           IMAGE: ghcr.io/gatezh/devcontainers/${{ matrix.image-suffix }}:latest
           TARGET: ${{ matrix.target }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           docker pull "$IMAGE"
+          # The firewall reads api.github.com/meta, and runners share IPs, so anonymous calls
+          # hit the 60/hour limit. netrc sends the token to that host only; node can't read it.
+          (umask 077; echo "machine api.github.com login x-access-token password $GH_TOKEN" > "$RUNNER_TEMP/netrc")
+          echo netrc-optional > "$RUNNER_TEMP/curlrc"
           # NET_ADMIN/NET_RAW let the sandbox check bring up its firewall.
           docker run --rm --cap-add NET_ADMIN --cap-add NET_RAW \
+            -v "$RUNNER_TEMP/netrc:/root/.netrc:ro" -v "$RUNNER_TEMP/curlrc:/root/.curlrc:ro" \
             -v "$PWD/claude-code/verify-image.sh:/verify-image.sh:ro" "$IMAGE" bash /verify-image.sh "$TARGET"
