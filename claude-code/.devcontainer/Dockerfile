@@ -67,7 +67,7 @@ RUN set -eux; \
 FROM alpine:${ALPINE_VERSION} AS ralphex-download
 RUN apk add --no-cache curl
 # renovate: datasource=github-releases depName=umputun/ralphex
-ARG RALPHEX_VERSION=1.7.0
+ARG RALPHEX_VERSION=1.8.0
 RUN set -eux; \
     ARCH="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"; \
     curl -fsSL -o /tmp/ralphex.tar.gz \
